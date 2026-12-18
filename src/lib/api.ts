@@ -31,7 +31,24 @@ export function errorResponse(error: unknown) {
   if (status === 403) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   if (status === 404) return NextResponse.json({ error: "Not found" }, { status: 404 });
   console.error("[api]", error);
-  const message = process.env.NODE_ENV === "production" ? "Something went wrong" : (error as Error)?.message || "Something went wrong";
+  const raw = (error as Error)?.message || "";
+  const name = (error as Error)?.name || "";
+  if (raw.includes("AUTH_SECRET is not configured")) {
+    return NextResponse.json({ error: "Server configuration error: AUTH_SECRET is not set." }, { status: 500 });
+  }
+  if (
+    name.includes("PrismaClientInitializationError") ||
+    /can't reach database server|database server at|tenant or user not found|connection (refused|terminated|closed)|ECONNREFUSED|ENOTFOUND|P1001|P1000|P1017|P2021/i.test(raw)
+  ) {
+    return NextResponse.json(
+      {
+        error:
+          "Database is unavailable. Check that DATABASE_URL points to a running PostgreSQL database and that the schema has been pushed.",
+      },
+      { status: 503 },
+    );
+  }
+  const message = process.env.NODE_ENV === "production" ? "Something went wrong" : raw || "Something went wrong";
   return NextResponse.json({ error: message }, { status: 500 });
 }
 

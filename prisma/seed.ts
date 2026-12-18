@@ -480,6 +480,13 @@ function choiceWeights(n: number, type: QuestionType) {
 /* ---------------------------------- main ----------------------------------- */
 
 async function main() {
+  const force = process.argv.includes("--force");
+  const existingAdmins = await prisma.admin.count();
+  if (existingAdmins > 0 && !force) {
+    console.log("→ Database already initialised — skipping seed (run `npm run db:seed:force` to reset it).");
+    return;
+  }
+
   console.log("→ Resetting database…");
   await prisma.feedbackAnswer.deleteMany();
   await prisma.feedbackSubmission.deleteMany();

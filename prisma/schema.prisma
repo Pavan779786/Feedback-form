@@ -3,11 +3,16 @@
 
 generator client {
   provider = "prisma-client-js"
+  // "native" covers local development. Netlify Functions run on AWS Lambda
+  // (Amazon Linux) which ships OpenSSL 3, so include that engine as well.
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  // Used by `prisma db push` / migrations. Falls back to DATABASE_URL when not set.
+  directUrl = env("DIRECT_URL")
 }
 
 enum AdminRole {

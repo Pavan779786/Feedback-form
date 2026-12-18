@@ -395,7 +395,7 @@ async function main() {
       await sleep(2200);
       t = await page.text("body");
       await page.shot("16-student-runner-question");
-      check("Runner: question screen appears after Start", /Question\\s+\\d+\\s+of\\s+\\d+/i.test(t) && t.length > 120, t.slice(0, 220).replace(/\\n/g, " | "));
+      check("Runner: question screen appears after Start", /Question\s+\d+\s+of\s+\d+/i.test(t) && t.length > 120, t.slice(0, 220).replace(/\n/g, " | "));
       issues = page.drainIssues();
       if (issues.length) console.log("  [issues runner]", JSON.stringify(issues).slice(0, 1400));
     } else {

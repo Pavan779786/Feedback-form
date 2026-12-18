@@ -7,8 +7,17 @@ import { CursorGlow } from "@/components/providers/cursor-glow";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const sora = Sora({ subsets: ["latin"], variable: "--font-sora", display: "swap", weight: ["400", "500", "600", "700", "800"] });
 
+function siteUrl() {
+  const raw = process.env.APP_URL || process.env.URL || process.env.DEPLOY_PRIME_URL || "http://localhost:3000";
+  try {
+    return new URL(raw);
+  } catch {
+    return new URL("http://localhost:3000");
+  }
+}
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.APP_URL || "http://localhost:3000"),
+  metadataBase: siteUrl(),
   title: {
     default: "PAVAN POLAKA — Student Feedback Management System",
     template: "%s · PAVAN POLAKA",
