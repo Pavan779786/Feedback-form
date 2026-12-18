@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # PAVAN POLAKA — Student Feedback Management System
 
 A complete, production-grade feedback platform for institutes: a cinematic marketing site, a secure admin workspace for building and analysing feedback, and a focused one-question-at-a-time student portal. Everything is wired to a real PostgreSQL database — there is no mock data in the application.
@@ -260,3 +261,6 @@ npm run typecheck
 - **Embedded PostgreSQL** is started on `127.0.0.1:5433` and persists in `.pgdata/`. After a machine restart, run `npm run db:start` (or `npm run setup`) before starting the app.
 - **No ESLint config is bundled**; `npm run build` performs Next.js type-checking and `npm run typecheck` runs `tsc --noEmit`.
 - **Questions or feedback?** Use the contact form on the landing page — messages appear under **Admin → Notifications → Contact inquiries**.
+=======
+# Feedback-form
+>>>>>>> 382be55154830fedfd8f0229509f869735c91b11
