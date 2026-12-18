@@ -1,0 +1,9 @@
+node_modules
+.next
+.pgdata
+.pgdata-*
+*.log
+.DS_Store
+.env.local
+tsconfig.tsbuildinfo
+next-env.d.ts

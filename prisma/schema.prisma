@@ -1,0 +1,317 @@
+// PAVAN POLAKA — Student Feedback Management System
+// Prisma schema (PostgreSQL)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  ADMIN
+}
+
+enum FormStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+  ARCHIVED
+}
+
+enum TargetType {
+  ALL
+  BATCH
+  COURSE
+}
+
+enum QuestionType {
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+  DROPDOWN
+  MULTIPLE_SELECT
+  STAR_RATING
+  NUMERIC_RATING
+  LINEAR_SCALE
+  NPS
+  YES_NO
+  TEXT
+  LONG_TEXT
+  SECTION
+}
+
+enum SubmissionStatus {
+  IN_PROGRESS
+  SUBMITTED
+}
+
+enum NotificationType {
+  FORM
+  DEADLINE
+  ANNOUNCEMENT
+  SYSTEM
+}
+
+enum ActorType {
+  ADMIN
+  STUDENT
+  SYSTEM
+}
+
+model Admin {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         AdminRole @default(ADMIN)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  forms         FeedbackForm[]
+  notifications Notification[]
+}
+
+model AcademicYear {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  startDate DateTime
+  endDate   DateTime
+  isActive  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  courses Course[]
+  batches Batch[]
+}
+
+model Course {
+  id             String   @id @default(cuid())
+  name           String
+  code           String   @unique
+  department     String?
+  facultyName    String?
+  description    String?
+  academicYearId String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  academicYear AcademicYear? @relation(fields: [academicYearId], references: [id], onDelete: SetNull)
+  batches      Batch[]
+  students     Student[]
+  formCourses  FormCourse[]
+}
+
+model Batch {
+  id             String   @id @default(cuid())
+  name           String
+  code           String?
+  year           Int?
+  courseId       String
+  academicYearId String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  course       Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  academicYear AcademicYear? @relation(fields: [academicYearId], references: [id], onDelete: SetNull)
+  students     Student[]
+  formBatches  FormBatch[]
+
+  @@unique([courseId, name])
+  @@index([courseId])
+}
+
+model Student {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  rollNumber   String    @unique
+  phone        String?
+  courseId     String?
+  batchId      String?
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  course        Course?              @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  batch         Batch?               @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  submissions   FeedbackSubmission[]
+  notifications Notification[]
+
+  @@index([batchId])
+  @@index([courseId])
+}
+
+model FeedbackForm {
+  id               String     @id @default(cuid())
+  title            String
+  description      String?
+  status           FormStatus @default(DRAFT)
+  targetType       TargetType @default(ALL)
+  isAnonymous      Boolean    @default(false)
+  theme            String     @default("violet")
+  estimatedMinutes Int        @default(5)
+  startAt          DateTime?
+  deadline         DateTime?
+  publishedAt      DateTime?
+  welcomeTitle     String?
+  welcomeMessage   String?
+  thankYouTitle    String?
+  thankYouMessage  String?
+  createdById      String?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  createdBy    Admin?               @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  questions    FeedbackQuestion[]
+  submissions  FeedbackSubmission[]
+  formBatches  FormBatch[]
+  formCourses  FormCourse[]
+
+  @@index([status])
+  @@index([deadline])
+}
+
+model FormBatch {
+  formId  String
+  batchId String
+
+  form  FeedbackForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+  batch Batch        @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@id([formId, batchId])
+  @@index([batchId])
+}
+
+model FormCourse {
+  formId   String
+  courseId String
+
+  form   FeedbackForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+  course Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@id([formId, courseId])
+  @@index([courseId])
+}
+
+model FeedbackQuestion {
+  id          String       @id @default(cuid())
+  formId      String
+  type        QuestionType
+  title       String
+  description String?
+  required    Boolean      @default(true)
+  order       Int          @default(0)
+  maxRating   Int?
+  scaleMin    Int?
+  scaleMax    Int?
+  minLabel    String?
+  maxLabel    String?
+  logic       Json?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  form    FeedbackForm     @relation(fields: [formId], references: [id], onDelete: Cascade)
+  options QuestionOption[]
+  answers FeedbackAnswer[]
+
+  @@index([formId, order])
+}
+
+model QuestionOption {
+  id         String @id @default(cuid())
+  questionId String
+  label      String
+  order      Int    @default(0)
+
+  question FeedbackQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId, order])
+}
+
+model FeedbackSubmission {
+  id            String           @id @default(cuid())
+  formId        String
+  studentId     String
+  status        SubmissionStatus @default(IN_PROGRESS)
+  startedAt     DateTime         @default(now())
+  submittedAt   DateTime?
+  lastSavedAt   DateTime         @default(now())
+  averageRating Float?
+  timeSpentSecs Int?
+
+  form    FeedbackForm     @relation(fields: [formId], references: [id], onDelete: Cascade)
+  student Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  answers FeedbackAnswer[]
+
+  @@unique([formId, studentId])
+  @@index([formId, status])
+  @@index([studentId, status])
+  @@index([submittedAt])
+}
+
+model FeedbackAnswer {
+  id           String  @id @default(cuid())
+  submissionId String
+  questionId   String
+  textValue    String?
+  numberValue  Float?
+  optionId     String?
+  optionIds    String[] @default([])
+  updatedAt    DateTime @updatedAt
+
+  submission FeedbackSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  question   FeedbackQuestion   @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([submissionId, questionId])
+  @@index([questionId])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  title     String
+  message   String
+  type      NotificationType @default(ANNOUNCEMENT)
+  studentId String?
+  adminId   String?
+  isRead    Boolean          @default(false)
+  link      String?
+  createdAt DateTime         @default(now())
+
+  student Student? @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  admin   Admin?   @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, isRead])
+  @@index([adminId, isRead])
+  @@index([createdAt])
+}
+
+model ActivityLog {
+  id         String    @id @default(cuid())
+  actorType  ActorType
+  actorId    String?
+  actorName  String
+  action     String
+  entityType String?
+  entityId   String?
+  meta       Json?
+  createdAt  DateTime  @default(now())
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
